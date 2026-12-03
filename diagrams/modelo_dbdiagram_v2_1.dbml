@@ -1,6 +1,6 @@
-Project LawWare_v2_1_trazabilidad {
+Project LawWare_v2_2_trazabilidad_auth_local {
   database_type: 'PostgreSQL'
-  Note: 'LawWare v2.1: tablas, tipos, nulabilidad, PK, FK y unicidad no parcial. CHECK, defaults, acciones FK e indices parciales o expresiones: consultar SQL y comparacion de catalogo.'
+  Note: 'Representacion candidata v2.2. La migracion aditiva 00_autenticacion_local.sql agrega columnas y tablas locales; restricciones, defaults, RLS y acciones se consultan en SQL. No implica aprobacion legal ni despliegue.'
 }
 
 Table usuario {
@@ -12,6 +12,53 @@ Table usuario {
   fecha_registro timestamptz [not null]
   fecha_activacion timestamptz
   fecha_actualizacion timestamptz [not null]
+  id uuid [unique, note: 'Columna generada desde id_usuario para el adaptador de autenticacion']
+  correo_verificado boolean [not null]
+  imagen_url text
+  auth_local boolean [not null]
+}
+
+Table session {
+  id uuid [pk]
+  expiresAt timestamptz [not null]
+  token text [not null, unique]
+  createdAt timestamptz [not null]
+  updatedAt timestamptz [not null]
+  ipAddress text
+  userAgent text
+  userId uuid [not null]
+}
+
+Table account {
+  id uuid [pk]
+  accountId text [not null]
+  providerId text [not null]
+  userId uuid [not null]
+  accessToken text
+  refreshToken text
+  idToken text
+  accessTokenExpiresAt timestamptz
+  refreshTokenExpiresAt timestamptz
+  scope text
+  password text
+  createdAt timestamptz [not null]
+  updatedAt timestamptz [not null]
+}
+
+Table verification {
+  id uuid [pk]
+  identifier text [not null]
+  value text [not null]
+  expiresAt timestamptz [not null]
+  createdAt timestamptz [not null]
+  updatedAt timestamptz [not null]
+}
+
+Table aceptacion_legal {
+  id_presentacion uuid [pk]
+  id_usuario uuid [not null]
+  version_terminos varchar(40) [not null]
+  fecha_aceptacion timestamptz [not null]
 }
 
 Table rol {
@@ -436,3 +483,7 @@ Ref: solicitud_privacidad.id_usuario > usuario.id_usuario
 Ref: usuario_rol.asignado_por > usuario.id_usuario
 Ref: usuario_rol.id_rol > rol.id_rol
 Ref: usuario_rol.id_usuario > usuario.id_usuario
+Ref: session.userId > usuario.id
+Ref: account.userId > usuario.id
+Ref: aceptacion_legal.id_presentacion > aviso_presentacion.id_presentacion
+Ref: aceptacion_legal.id_usuario > usuario.id_usuario
